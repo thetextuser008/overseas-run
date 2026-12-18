@@ -1,0 +1,202 @@
+name: OVERSEAS ADVANCE (ALL SHARDS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overseas-advance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    name: "Shard: ${{ matrix.territory }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - territory: australia
+            script: australia.py
+            tz: Australia/Sydney
+            needs_browser: false
+          - territory: newzealand
+            script: newzealand.py
+            tz: Pacific/Auckland
+            needs_browser: false
+          - territory: unitedkingdom
+            script: unitedkingdom.py
+            tz: Europe/London
+            needs_browser: true
+          - territory: ireland
+            script: ireland.py
+            tz: Europe/Dublin
+            needs_browser: true
+          - territory: malaysia
+            script: malaysia.py
+            tz: Asia/Kuala_Lumpur
+            needs_browser: false
+          - territory: singapore
+            script: singapore.py
+            tz: Asia/Singapore
+            needs_browser: false
+          - territory: srilanka
+            script: srilanka.py
+            tz: Asia/Colombo
+            needs_browser: true
+          - territory: nepal
+            script: nepal.py
+            tz: Asia/Kathmandu
+            needs_browser: false
+
+    env:
+      REPO: ${{ secrets.REPO }}
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      # 🔒 Clone PRIVATE repo
+      - name: Clone Private Repo
+        run: |
+          git clone --depth=1 https://x-access-token:${{ secrets.LALITESGTOKEN }}@github.com/${{ env.REPO }}.git repo
+
+      # 🌐 Cache apt archives & install xvfb + Google Chrome (only for browser shards)
+      - name: Cache apt packages (browser shards)
+        if: ${{ matrix.needs_browser }}
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-chrome-${{ runner.os }}-v1
+          restore-keys: |
+            apt-chrome-${{ runner.os }}-
+
+      - name: Install System Dependencies (xvfb & Google Chrome)
+        if: ${{ matrix.needs_browser }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libpangocairo-1.0-0 libxss1 libgtk-3-0 libasound2t64 || sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libasound2 libpangocairo-1.0-0 libxss1 libgtk-3-0
+          if ! command -v google-chrome &> /dev/null; then
+            echo "Installing Google Chrome..."
+            wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add - 2>/dev/null || true
+            sudo sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list'
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable || true
+          fi
+          google-chrome --version || which google-chrome || true
+
+      # 🐍 Setup Python with pip cache
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: repo/requirements.txt
+
+      # 📦 Setup Node.js with npm cache (only for browser shards)
+      - name: Set up Node.js
+        if: ${{ matrix.needs_browser }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: repo/cloudflare-chrome/package-lock.json
+
+      # 📦 Cache & install Node dependencies for cloudflare-chrome
+      - name: Cache cloudflare-chrome node_modules
+        id: cache-node-modules
+        if: ${{ matrix.needs_browser }}
+        uses: actions/cache@v4
+        with:
+          path: repo/cloudflare-chrome/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('repo/cloudflare-chrome/package-lock.json') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-
+
+      - name: Install Node dependencies for Cloudflare bypass
+        if: ${{ matrix.needs_browser && steps.cache-node-modules.outputs.cache-hit != 'true' }}
+        run: |
+          cd repo/cloudflare-chrome
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      # 📦 Install Python dependencies
+      - name: Install Python dependencies
+        run: |
+          cd repo
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python tzdata
+          fi
+
+      # 🎬 Run Scraper (Tomorrow + next 3 days = 4 days) & Push to R2 Bucket
+      - name: Run ${{ matrix.script }} and push to R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: |
+          cd repo
+          START_DATE=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo('${{ matrix.tz }}')).date() + timedelta(days=1)).strftime('%Y-%m-%d'))")
+          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 4 --allow-partial --upload"
+          echo "🎬 [${{ matrix.territory }}] TZ=${{ matrix.tz }} | Start=${START_DATE} | Days=4"
+          echo "Command: $CMD"
+
+          if [ "${{ matrix.needs_browser }}" = "true" ]; then
+            sudo mkdir -p /tmp/.X11-unix
+            sudo chmod 1777 /tmp/.X11-unix
+          fi
+
+          for i in {1..3}; do
+            echo "Attempt $i"
+            if [ "${{ matrix.needs_browser }}" = "true" ]; then
+              if xvfb-run -a -s "-screen 0 1920x1080x24 -ac" $CMD; then
+                echo "✅ ${{ matrix.territory }} finished successfully"
+                break
+              fi
+            else
+              if $CMD; then
+                echo "✅ ${{ matrix.territory }} finished successfully"
+                break
+              fi
+            fi
+            echo "❌ ${{ matrix.territory }} failed. Retrying in 10 seconds..."
+            sleep 10
+          done
+
+      # 💾 Commit & Push updated config/*.json back to OverseasCodes
+      - name: Commit and Push Updated Config
+        run: |
+          cd repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+
+          if [ -z "$(git status --porcelain config/)" ]; then
+            echo "No config/ changes to push."
+            exit 0
+          fi
+
+          git add config/*.json || true
+          git commit -m "[skip ci] ${{ matrix.territory }} config update ($(date -u +'%Y-%m-%d %H:%M:%S UTC'))" || echo "No changes to commit"
+
+          sleep $((RANDOM % 10))
+
+          for i in {1..5}; do
+            echo "Push attempt $i"
+            git rebase --abort 2>/dev/null || true
+            git pull --rebase --autostash https://x-access-token:${{ secrets.LALITESGTOKEN }}@github.com/${{ env.REPO }}.git main || true
+
+            if git push https://x-access-token:${{ secrets.LALITESGTOKEN }}@github.com/${{ env.REPO }}.git; then
+              echo "✅ Push succeeded"
+              break
+            fi
+            echo "❌ Push failed. Retrying in 5 seconds..."
+            sleep 5
+          done

@@ -1,4 +1,4 @@
-name: OVERSEAS TARGET DATE (+4 DAYS, ALL SHARDS)
+name: OVERSEAS TARGET DATE
 
 on:
   workflow_dispatch:
@@ -132,7 +132,10 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python tzdata
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python playwright tzdata
+          fi
+          if [ "${{ matrix.territory }}" = "srilanka" ]; then
+            python -m playwright install chromium || true
           fi
 
       # 🎬 Run Scraper (Target date + next 4 days = 5 days) & Push to R2 Bucket

@@ -129,7 +129,10 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python tzdata
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python playwright tzdata
+          fi
+          if [ "${{ matrix.territory }}" = "srilanka" ]; then
+            python -m playwright install chromium || true
           fi
 
       # 🎬 Run Scraper (Tomorrow + next 3 days = 4 days) & Push to R2 Bucket
@@ -139,6 +142,7 @@ jobs:
           R2_ACCESS_KEY: ${{ secrets.R2_ACCESS_KEY }}
           R2_SECRET_KEY: ${{ secrets.R2_SECRET_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          WEBSHARE_PROXY: ${{ secrets.WEBSHARE_PROXY }}
         run: |
           cd repo
           START_DATE=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo('${{ matrix.tz }}')).date() + timedelta(days=1)).strftime('%Y-%m-%d'))")

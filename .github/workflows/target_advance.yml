@@ -11,7 +11,7 @@ on:
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
         required: false
-        default: '5'
+        default: '3'
         type: string
 
 permissions:

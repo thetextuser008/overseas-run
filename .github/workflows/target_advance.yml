@@ -1,4 +1,4 @@
-name: OVERSEAS TARGET DATE
+name: OVERSEAS TARGET DATE (+4 DAYS, ALL SHARDS)
 
 on:
   workflow_dispatch:
@@ -66,21 +66,12 @@ jobs:
         run: |
           git clone --depth=1 https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ env.REPO }}.git repo
 
-      # 🌐 Cache apt archives & install xvfb + Google Chrome (only for browser shards)
-      - name: Cache apt packages (browser shards)
-        if: ${{ matrix.needs_browser }}
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/apt/archives
-          key: apt-chrome-${{ runner.os }}-v1
-          restore-keys: |
-            apt-chrome-${{ runner.os }}-
-
+      # 🌐 Install xvfb & Google Chrome (only for browser shards, matching .old uk/ireland workflows)
       - name: Install System Dependencies (xvfb & Google Chrome)
         if: ${{ matrix.needs_browser }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libpangocairo-1.0-0 libxss1 libgtk-3-0 libasound2t64 || sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libasound2 libpangocairo-1.0-0 libxss1 libgtk-3-0
+          sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libpangocairo-1.0-0 libxss1 libgtk-3-0 libasound2* || sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libasound2 libpangocairo-1.0-0 libxss1 libgtk-3-0
           if ! command -v google-chrome &> /dev/null; then
             echo "Installing Google Chrome..."
             wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add - 2>/dev/null || true
@@ -98,31 +89,19 @@ jobs:
           cache: "pip"
           cache-dependency-path: repo/requirements.txt
 
-      # 📦 Setup Node.js with npm cache (only for browser shards)
+      # 📦 Setup Node.js (only for browser shards)
       - name: Set up Node.js
         if: ${{ matrix.needs_browser }}
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: repo/cloudflare-chrome/package-lock.json
 
-      # 📦 Cache & install Node dependencies for cloudflare-chrome
-      - name: Cache cloudflare-chrome node_modules
-        id: cache-node-modules
-        if: ${{ matrix.needs_browser }}
-        uses: actions/cache@v4
-        with:
-          path: repo/cloudflare-chrome/node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('repo/cloudflare-chrome/package-lock.json') }}
-          restore-keys: |
-            node-modules-${{ runner.os }}-
-
+      # 📦 Install Node dependencies for Cloudflare bypass (matching .old npm install --production)
       - name: Install Node dependencies for Cloudflare bypass
-        if: ${{ matrix.needs_browser && steps.cache-node-modules.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.needs_browser }}
         run: |
           cd repo/cloudflare-chrome
-          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm install --production --no-audit --no-fund
 
       # 📦 Install Python dependencies
       - name: Install Python dependencies
@@ -132,7 +111,7 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 pydoll-python playwright tzdata
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata
           fi
           if [ "${{ matrix.territory }}" = "srilanka" ]; then
             python -m playwright install chromium || true

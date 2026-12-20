@@ -1,0 +1,66 @@
+name: CHECK RUNNER IP & COUNTRY
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check-ip:
+    name: Runner IP & Geo Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check Runner Egress IP & Country
+        env:
+          WEBSHARE_PROXY: ${{ secrets.WEBSHARE_PROXY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import platform
+          import urllib.request
+
+          print("=== Runner Info ===")
+          print("OS:", platform.platform())
+          print("Machine:", platform.machine())
+
+          def fetch_geo(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "curl/8.0"})
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          print("\n=== Direct Egress IP ===")
+          try:
+              d = fetch_geo("https://ipinfo.io/json")
+              print("IP:", d.get("ip"))
+              print("Country:", d.get("country"))
+              print("City/Region:", d.get("city"), "/", d.get("region"))
+              print("Org/ISP:", d.get("org"))
+          except Exception as e:
+              print("ipinfo.io failed:", e)
+              d = fetch_geo("http://ip-api.com/json/")
+              print("IP:", d.get("query"))
+              print("Country:", d.get("countryCode"), d.get("country"))
+              print("City/Region:", d.get("city"), "/", d.get("regionName"))
+              print("ISP:", d.get("isp"))
+
+          proxy_raw = (os.environ.get("WEBSHARE_PROXY") or "").strip().splitlines()[0] if os.environ.get("WEBSHARE_PROXY") else ""
+          if proxy_raw:
+              print("\n=== Sample Proxy Exit IP ===")
+              if "://" not in proxy_raw:
+                  parts = proxy_raw.split(":")
+                  if len(parts) == 4:
+                      proxy_raw = f"http://{parts[2]}:{parts[3]}@{parts[0]}:{parts[1]}"
+                  elif len(parts) == 2:
+                      proxy_raw = f"http://{parts[0]}:{parts[1]}"
+              try:
+                  opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": proxy_raw, "https": proxy_raw}))
+                  with opener.open("https://ipinfo.io/json", timeout=10) as r:
+                      pd = json.loads(r.read().decode("utf-8"))
+                      print("Proxy IP:", pd.get("ip"))
+                      print("Proxy Country:", pd.get("country"))
+                      print("Proxy City/Region:", pd.get("city"), "/", pd.get("region"))
+                      print("Proxy Org:", pd.get("org"))
+              except Exception as e:
+                  print("Proxy check failed:", type(e).__name__)
+          PY

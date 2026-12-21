@@ -6,7 +6,7 @@ on:
       target_date:
         description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261224)'
         required: true
-        default: '20261224'
+        default: '20261223'
         type: string
       days:
         description: 'Number of consecutive days (default: 3)'

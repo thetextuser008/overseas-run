@@ -6,7 +6,7 @@ on:
       days:
         description: 'Number of consecutive days from tomorrow (default: 3)'
         required: false
-        default: '3'
+        default: '1'
         type: string
       chains:
         description: 'Optional comma-separated chain filter (e.g. vox,muvi,reel)'

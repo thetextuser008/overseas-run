@@ -24,6 +24,10 @@ jobs:
             script: australia.py
             tz: Australia/Sydney
             needs_browser: false
+          - territory: canada
+            script: canada.py
+            tz: America/Toronto
+            needs_browser: true
           - territory: newzealand
             script: newzealand.py
             tz: Pacific/Auckland
@@ -108,9 +112,9 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata pillow
           fi
-          if [ "${{ matrix.territory }}" = "srilanka" ]; then
+          if [ "${{ matrix.territory }}" = "srilanka" ] || [ "${{ matrix.territory }}" = "canada" ]; then
             python -m playwright install chromium || true
           fi
 
@@ -125,7 +129,7 @@ jobs:
         run: |
           cd repo
           START_DATE=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo('${{ matrix.tz }}')).date() + timedelta(days=1)).strftime('%Y-%m-%d'))")
-          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 1 --allow-partial --upload"
+          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 4 --allow-partial --upload"
           echo "🎬 [${{ matrix.territory }}] TZ=${{ matrix.tz }} | Start=${START_DATE} | Days=4"
           echo "Command: $CMD"
 

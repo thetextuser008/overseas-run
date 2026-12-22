@@ -11,7 +11,7 @@ on:
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
         required: false
-        default: '3'
+        default: '5'
         type: string
 
 permissions:
@@ -34,6 +34,9 @@ jobs:
           - territory: australia
             script: australia.py
             needs_browser: false
+          - territory: canada
+            script: canada.py
+            needs_browser: true
           - territory: newzealand
             script: newzealand.py
             needs_browser: false
@@ -111,9 +114,9 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata pillow
           fi
-          if [ "${{ matrix.territory }}" = "srilanka" ]; then
+          if [ "${{ matrix.territory }}" = "srilanka" ] || [ "${{ matrix.territory }}" = "canada" ]; then
             python -m playwright install chromium || true
           fi
 

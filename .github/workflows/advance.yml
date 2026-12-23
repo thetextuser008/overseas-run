@@ -129,7 +129,7 @@ jobs:
         run: |
           cd repo
           START_DATE=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo('${{ matrix.tz }}')).date() + timedelta(days=1)).strftime('%Y-%m-%d'))")
-          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 4 --allow-partial --upload"
+          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 2 --allow-partial --upload"
           echo "🎬 [${{ matrix.territory }}] TZ=${{ matrix.tz }} | Start=${START_DATE} | Days=4"
           echo "Command: $CMD"
 

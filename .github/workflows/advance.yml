@@ -21,41 +21,42 @@ jobs:
       matrix:
         include:
           - territory: australia
-            script: australia.py
+            script: oceania/australia.py
             tz: Australia/Sydney
             needs_browser: false
           - territory: canada
-            script: canada.py
+            script: na/canada.py
             tz: America/Toronto
             needs_browser: true
           - territory: newzealand
-            script: newzealand.py
+            script: oceania/newzealand.py
             tz: Pacific/Auckland
             needs_browser: false
           - territory: unitedkingdom
-            script: unitedkingdom.py
+            script: europe/unitedkingdom.py
             tz: Europe/London
             needs_browser: true
           - territory: ireland
-            script: ireland.py
+            script: europe/ireland.py
             tz: Europe/Dublin
             needs_browser: true
           - territory: malaysia
-            script: malaysia.py
+            script: sea/malaysia.py
             tz: Asia/Kuala_Lumpur
             needs_browser: false
           - territory: singapore
-            script: singapore.py
+            script: sea/singapore.py
             tz: Asia/Singapore
             needs_browser: false
           - territory: srilanka
-            script: srilanka.py
+            script: sea/srilanka.py
             tz: Asia/Colombo
             needs_browser: true
           - territory: nepal
-            script: nepal.py
+            script: sea/nepal.py
             tz: Asia/Kathmandu
             needs_browser: false
+  
 
     env:
       REPO: ${{ secrets.REPO }}
@@ -81,6 +82,19 @@ jobs:
             sudo apt-get install -y google-chrome-stable || true
           fi
           google-chrome --version || which google-chrome || true
+
+      # 🌐 Setup ChromeDriver (for browser shards)
+      - name: Setup Chrome & ChromeDriver
+        if: ${{ matrix.needs_browser }}
+        uses: browser-actions/setup-chrome@v1
+        with:
+          install-chromedriver: true
+
+      - name: Verify Chrome & ChromeDriver
+        if: ${{ matrix.needs_browser }}
+        run: |
+          google-chrome --version || true
+          chromedriver --version || which chromedriver || true
 
       # 🐍 Setup Python with pip cache
       - name: Set up Python
@@ -129,7 +143,7 @@ jobs:
         run: |
           cd repo
           START_DATE=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo('${{ matrix.tz }}')).date() + timedelta(days=1)).strftime('%Y-%m-%d'))")
-          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 2 --allow-partial --upload"
+          CMD="python ${{ matrix.script }} --date ${START_DATE} --days 3 --allow-partial --upload"
           echo "🎬 [${{ matrix.territory }}] TZ=${{ matrix.tz }} | Start=${START_DATE} | Days=4"
           echo "Command: $CMD"
 

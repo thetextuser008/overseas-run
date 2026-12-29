@@ -6,12 +6,12 @@ on:
       target_date:
         description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261223 -> scrapes 20261223 to 20261227)'
         required: true
-        default: '20270111'
+        default: '20261223'
         type: string
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
         required: false
-        default: '3'
+        default: '5'
         type: string
 
 permissions:
@@ -58,21 +58,7 @@ jobs:
           - territory: nepal
             script: sea/nepal.py
             needs_browser: false
-          - territory: denmark
-            script: europe/denmark.py
-            needs_browser: false
-          - territory: austria
-            script: europe/austria.py
-            needs_browser: false
-          - territory: sweden
-            script: europe/sweden.py
-            needs_browser: false
-          - territory: poland
-            script: europe/poland.py
-            needs_browser: true
-          - territory: papuanewguinea
-            script: oceania/papuanewguinea.py
-            needs_browser: false
+    
 
     env:
       REPO: ${{ secrets.REPO }}

@@ -1,4 +1,4 @@
-name: GCC TARGET DATE
+name: GCC TARGET DATE (ALL 6 SHARDS)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
       target_date:
         description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261224)'
         required: true
-        default: '20261223'
+        default: '20270111'
         type: string
       days:
         description: 'Number of consecutive days (default: 3)'
@@ -37,17 +37,17 @@ jobs:
       matrix:
         include:
           - territory: uae
-            script: uae.py
+            script: gcc/uae.py
           - territory: saudi
-            script: saudi.py
+            script: gcc/saudi.py
           - territory: qatar
-            script: qatar.py
+            script: gcc/qatar.py
           - territory: kuwait
-            script: kuwait.py
+            script: gcc/kuwait.py
           - territory: bahrain
-            script: bahrain.py
+            script: gcc/bahrain.py
           - territory: oman
-            script: oman.py
+            script: gcc/oman.py
 
     env:
       REPO: ${{ secrets.REPO }}
@@ -72,7 +72,7 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata tabulate pycryptodome cryptography
+            pip install requests cloudscraper curl_cffi aiohttp beautifulsoup4 boto3 playwright tzdata tabulate pycryptodome cryptography pillow
           fi
 
       - name: Run ${{ matrix.script }} and push to R2

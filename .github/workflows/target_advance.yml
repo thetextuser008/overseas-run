@@ -6,12 +6,12 @@ on:
       target_date:
         description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261223 -> scrapes 20261223 to 20261227)'
         required: true
-        default: '20261223'
+        default: '20261211'
         type: string
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
         required: false
-        default: '5'
+        default: '3'
         type: string
 
 permissions:
@@ -32,31 +32,46 @@ jobs:
       matrix:
         include:
           - territory: australia
-            script: australia.py
+            script: oceania/australia.py
             needs_browser: false
           - territory: canada
-            script: canada.py
+            script: na/canada.py
             needs_browser: true
           - territory: newzealand
-            script: newzealand.py
+            script: oceania/newzealand.py
             needs_browser: false
           - territory: unitedkingdom
-            script: unitedkingdom.py
+            script: europe/unitedkingdom.py
             needs_browser: true
           - territory: ireland
-            script: ireland.py
+            script: europe/ireland.py
             needs_browser: true
           - territory: malaysia
-            script: malaysia.py
+            script: sea/malaysia.py
             needs_browser: false
           - territory: singapore
-            script: singapore.py
+            script: sea/singapore.py
             needs_browser: false
           - territory: srilanka
-            script: srilanka.py
+            script: sea/srilanka.py
             needs_browser: true
           - territory: nepal
-            script: nepal.py
+            script: sea/nepal.py
+            needs_browser: false
+          - territory: denmark
+            script: europe/denmark.py
+            needs_browser: false
+          - territory: austria
+            script: europe/austria.py
+            needs_browser: false
+          - territory: sweden
+            script: europe/sweden.py
+            needs_browser: false
+          - territory: poland
+            script: europe/poland.py
+            needs_browser: true
+          - territory: papuanewguinea
+            script: oceania/papuanewguinea.py
             needs_browser: false
 
     env:
@@ -83,6 +98,19 @@ jobs:
             sudo apt-get install -y google-chrome-stable || true
           fi
           google-chrome --version || which google-chrome || true
+
+      # 🌐 Setup ChromeDriver (for browser shards)
+      - name: Setup Chrome & ChromeDriver
+        if: ${{ matrix.needs_browser }}
+        uses: browser-actions/setup-chrome@v1
+        with:
+          install-chromedriver: true
+
+      - name: Verify Chrome & ChromeDriver
+        if: ${{ matrix.needs_browser }}
+        run: |
+          google-chrome --version || true
+          chromedriver --version || which chromedriver || true
 
       # 🐍 Setup Python with pip cache
       - name: Set up Python

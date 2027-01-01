@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       target_date:
-        description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261223 -> scrapes 20261223 to 20261227)'
+        description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20270111)'
         required: true
-        default: '2027-01-11'
+        default: '20270111'
         type: string
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: overseas-target-${{ github.ref }}-${{ inputs.target_date }}
+  group: overseas-target-${{ github.ref }}-${{ inputs.target_date || 'today' }}
   cancel-in-progress: false
 
 jobs:
@@ -145,6 +145,9 @@ jobs:
         run: |
           cd repo
           TARGET_DATE="${{ inputs.target_date }}"
+          if [ -z "$TARGET_DATE" ]; then
+            TARGET_DATE="$(date -u +%Y%m%d)"
+          fi
           DAYS="${{ inputs.days || '5' }}"
           CMD="python ${{ matrix.script }} --date ${TARGET_DATE} --days ${DAYS} --allow-partial --upload"
           echo "🎬 [${{ matrix.territory }}] Target=${TARGET_DATE} | Days=${DAYS}"

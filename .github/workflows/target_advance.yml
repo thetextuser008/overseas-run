@@ -6,7 +6,7 @@ on:
       target_date:
         description: 'Target start date YYYYMMDD or YYYY-MM-DD (e.g. 20261223 -> scrapes 20261223 to 20261227)'
         required: true
-        default: '20270111'
+        default: '2027-01-11'
         type: string
       days:
         description: 'Number of consecutive days (5 = target date + next 4 days)'
